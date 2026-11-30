@@ -1,0 +1,46 @@
+package com.example.prototypeapp;
+
+public class Task {
+    private String id;
+    private String title;
+    private int priority;
+    private String dueDate;
+    public Task(String id, String title, int priority, String dueDate) {
+        this.id = id;
+        this.title = title;
+        this.priority = priority;
+        this.dueDate = dueDate;
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public int getPriority() {
+        return priority;
+    }
+
+    public void setPriority(int priority) {
+        this.priority = priority;
+    }
+
+    public String getDueDate() {
+        return dueDate;
+    }
+
+    public void setDueDate(String dueDate) {
+        this.dueDate = dueDate;
+    }
+}

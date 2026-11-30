@@ -12,11 +12,4 @@
         android:icon="@drawable/planner"
         android:title="Planner" />
 
-    <item android:title="Details"
-        android:id="@+id/details"
-        android:icon="@drawable/details"/>
-
-    <item android:title="New Task"
-        android:id="@+id/new_task"
-        android:icon="@drawable/new_task"/>
 </menu>

@@ -36,12 +36,6 @@ public class MainActivity extends AppCompatActivity {
             } else if (itemId == R.id.planner) {
                 fragmentManager.beginTransaction().replace(R.id.frameLayout, new Planner()).commit();
                 return true;
-            } else if (itemId == R.id.details) {
-                fragmentManager.beginTransaction().replace(R.id.frameLayout, new Details()).commit();
-                return true;
-            } else if (itemId == R.id.new_task) {
-                fragmentManager.beginTransaction().replace(R.id.frameLayout, new NewTask()).commit();
-                return true;
             }
             return false;
         });

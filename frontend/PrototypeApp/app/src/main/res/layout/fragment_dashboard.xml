@@ -68,11 +68,11 @@
         android:id="@+id/textView3"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="2dp"
+        android:layout_marginStart="79dp"
         android:layout_marginBottom="8dp"
         android:text="Priority"
         app:layout_constraintBottom_toTopOf="@+id/recyclerViewTasks"
-        app:layout_constraintStart_toEndOf="@+id/textView2" />
+        app:layout_constraintStart_toEndOf="@+id/textView" />
 
     <TextView
         android:id="@+id/textView4"

@@ -67,14 +67,12 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/nameText" />
 
-    <EditText
-        android:id="@+id/courseText"
-        android:layout_width="wrap_content"
+    <Spinner
+        android:id="@+id/courseSpinner"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="101dp"
         android:layout_marginEnd="101dp"
-        android:ems="10"
-        android:inputType="text"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/Course" />
@@ -88,7 +86,7 @@
         android:text="Due Date"
         android:textSize="24sp"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/courseText" />
+        app:layout_constraintTop_toBottomOf="@+id/courseSpinner" />
 
     <LinearLayout
         android:id="@+id/linearLayout"

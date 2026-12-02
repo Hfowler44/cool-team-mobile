@@ -11,9 +11,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Toast;
+import android.widget.Button;
 
-import java.util.ArrayList;
+import java.time.LocalDate;
 import java.util.List;
 
 public class Dashboard extends Fragment {
@@ -40,38 +40,55 @@ public class Dashboard extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         recyclerViewTasks = view.findViewById(R.id.recyclerViewTasks);
-        recyclerViewTasks.setLayoutManager(new LinearLayoutManager(getContext()));
+        if (recyclerViewTasks != null && getContext() != null) {
+            recyclerViewTasks.setLayoutManager(new LinearLayoutManager(getContext()));
+        }
 
         taskAdapter = new TaskAdapter();
         taskAdapter.setOnTaskDetailsClickListener(task -> {
-            // TODO: Open Details page for task
-            if (getContext() != null) {
-                Toast.makeText(getContext(), "Selected task: " + task.getTitle(), Toast.LENGTH_SHORT).show();
+            Details detailsFragment = Details.newInstance(task);
+            if (getActivity() != null) {
+                getActivity().getSupportFragmentManager()
+                        .beginTransaction()
+                        .replace(R.id.frameLayout, detailsFragment)
+                        .addToBackStack(null)
+                        .commitAllowingStateLoss();
             }
         });
-        recyclerViewTasks.setAdapter(taskAdapter);
+        if (recyclerViewTasks != null) {
+            recyclerViewTasks.setAdapter(taskAdapter);
+        }
 
         loadUpcomingTasks();
+
+        Button addTaskButton = view.findViewById(R.id.newTaskButton);
+        if (addTaskButton != null) {
+            addTaskButton.setOnClickListener(v -> {
+                if (getActivity() != null) {
+                    getActivity().getSupportFragmentManager()
+                            .beginTransaction()
+                            .replace(R.id.frameLayout, NewTask.newInstance())
+                            .addToBackStack(null)
+                            .commitAllowingStateLoss();
+                }
+            });
+        }
     }
 
     private void loadUpcomingTasks() {
-        List<Task> tasks = new ArrayList<>();
+        if (getContext() == null) return;
 
-        // Random example tasks; remove for final product
-        tasks.add(new Task("1", "Math Homework", 80, "Oct 26"));
-        tasks.add(new Task("2", "Physics Lab Report", 45, "Oct 28"));
+        PlannerDatabase.worker.execute(() -> {
+            PlannerDatabase db = PlannerDatabase.get(getContext());
+            List<Task> tasks = db.upcomingTasks(LocalDate.now());
 
-        // TODO: Database implementation
-        Task databaseTask = fetchDatabaseTaskEntryStub();
-        if (databaseTask != null) {
-            tasks.add(databaseTask);
-        }
-
-        taskAdapter.setTasks(tasks);
-    }
-
-    private Task fetchDatabaseTaskEntryStub() {
-        // TODO: Replace with real database call (e.g. database.getReference("tasks").get())
-        return new Task("3", "Database Assignment Sync", 90, "Nov 01");
+            if (getActivity() != null) {
+                getActivity().runOnUiThread(() -> {
+                    if (taskAdapter != null) {
+                        taskAdapter.setTasks(tasks);
+                    }
+                });
+            }
+        });
     }
 }

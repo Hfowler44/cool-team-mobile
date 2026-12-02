@@ -21,7 +21,7 @@
         app:layout_constraintTop_toTopOf="parent" />
 
     <EditText
-        android:id="@+id/editTextText"
+        android:id="@+id/nameText"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="101dp"
@@ -65,10 +65,10 @@
         android:text="Course"
         android:textSize="24sp"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/editTextText" />
+        app:layout_constraintTop_toBottomOf="@+id/nameText" />
 
     <EditText
-        android:id="@+id/editTextText2"
+        android:id="@+id/courseText"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="101dp"
@@ -88,7 +88,7 @@
         android:text="Due Date"
         android:textSize="24sp"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/editTextText2" />
+        app:layout_constraintTop_toBottomOf="@+id/courseText" />
 
     <LinearLayout
         android:id="@+id/linearLayout"
@@ -98,7 +98,7 @@
         android:orientation="horizontal"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/editTextDate">
+        app:layout_constraintTop_toBottomOf="@+id/dueText">
 
         <TextView
             android:id="@+id/difficulty"
@@ -108,8 +108,7 @@
             android:textSize="16sp" />
 
         <SeekBar
-            android:id="@+id/seekBar3"
-            style="@style/Widget.AppCompat.SeekBar.Discrete"
+            android:id="@+id/difficultyBar"
             android:layout_width="126dp"
             android:layout_height="21dp"
             android:max="2"
@@ -138,8 +137,7 @@
             android:textSize="16sp" />
 
         <SeekBar
-            android:id="@+id/seekBar2"
-            style="@style/Widget.AppCompat.SeekBar.Discrete"
+            android:id="@+id/priorityBar"
             android:layout_width="128dp"
             android:layout_height="23dp"
             android:max="2"
@@ -147,12 +145,13 @@
     </LinearLayout>
 
     <EditText
-        android:id="@+id/editTextDate"
+        android:id="@+id/dueText"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="99dp"
         android:layout_marginEnd="102dp"
         android:ems="10"
+        android:hint="YYYY-MM-DD"
         android:inputType="date"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"

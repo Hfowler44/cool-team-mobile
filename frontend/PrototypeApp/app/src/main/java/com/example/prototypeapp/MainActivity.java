@@ -37,9 +37,17 @@ public class MainActivity extends AppCompatActivity {
                 fragmentManager.beginTransaction().replace(R.id.frameLayout, new Planner()).commit();
                 return true;
             }
+            if (itemId == R.id.courses) {
+                fragmentManager.beginTransaction()
+                        .replace(R.id.frameLayout, new Courses())
+                        .commit();
+                return true;
+            }
             return false;
         });
 
-        bottomNav.setSelectedItemId(R.id.dashboard);
+        if (savedInstanceState == null) {
+            bottomNav.setSelectedItemId(R.id.dashboard);
+        }
     }
 }

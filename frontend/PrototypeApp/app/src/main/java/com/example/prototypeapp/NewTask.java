@@ -69,6 +69,7 @@ public class NewTask extends Fragment {
         EditText nameText = view.findViewById(R.id.nameText);
         Spinner courseSpinner = view.findViewById(R.id.courseSpinner);
         EditText dueText = view.findViewById(R.id.dueText);
+        EditText notesText = view.findViewById(R.id.notesText);
 
         SeekBar difficultyBar = view.findViewById(R.id.difficultyBar);
         SeekBar priorityBar = view.findViewById(R.id.priorityBar);
@@ -101,6 +102,7 @@ public class NewTask extends Fragment {
 
                 String nameStr = nameText.getText().toString().trim();
                 String dueStr = dueText.getText().toString().trim();
+                String notesStr = notesText != null ? notesText.getText().toString().trim() : "";
 
                 if (nameStr.isEmpty()) {
                     nameText.setError("Task name cannot be empty");
@@ -135,7 +137,7 @@ public class NewTask extends Fragment {
                 PlannerDatabase.worker.execute(() -> {
                     try {
                         PlannerDatabase db = PlannerDatabase.get(context);
-                        db.addTask(courseId, nameStr, dueDate, difficulty, priority);
+                        db.addTask(courseId, nameStr, dueDate, difficulty, priority, PlannerDatabase.TaskType.GENERAL, notesStr);
 
                         if (isAdded() && getActivity() != null) {
                             getActivity().runOnUiThread(() -> {

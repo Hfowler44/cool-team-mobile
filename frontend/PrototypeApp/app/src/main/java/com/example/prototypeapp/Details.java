@@ -29,7 +29,6 @@ public class Details extends Fragment {
     private String taskId;
     private String taskTitle;
     private String taskDue;
-    private boolean isEditingNotes = false;
 
     public Details() {
         // Required empty public constructor
@@ -76,52 +75,41 @@ public class Details extends Fragment {
                 }
             });
         }
-        // Find the edit button and notes details
+
         Button editButton = view.findViewById(R.id.EditButton);
         EditText notesDetails = view.findViewById(R.id.notesDetails);
         Button addReminderButton = view.findViewById(R.id.addReminderButton);
 
-        // Enable/disable notes editing based on the edit button click
         if (notesDetails != null) {
             notesDetails.setEnabled(false);
         }
 
-        // Handle the edit button click
-        if (editButton != null && notesDetails != null) {
+        if (editButton != null) {
             editButton.setOnClickListener(v -> {
-                if (taskId == null) {
-                    Toast.makeText(getContext(), "Task not loaded from database", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                // Toggle between editing and saving notes
-                if (!isEditingNotes) {
-                    isEditingNotes = true;
-                    notesDetails.setEnabled(true);
-                    notesDetails.requestFocus();
-                    editButton.setText("Save");
-                } else {
-                    isEditingNotes = false;
-                    notesDetails.setEnabled(false);
-                    editButton.setText("Edit");
-
-                    String newNotes = notesDetails.getText().toString();
-                    // Save the new notes to the database
+                if (taskId != null && getContext() != null && getActivity() != null) {
                     PlannerDatabase.worker.execute(() -> {
                         try {
                             long idLong = Long.parseLong(taskId);
                             PlannerDatabase db = PlannerDatabase.get(getContext());
                             PlannerDatabase.TaskDetails details = db.getTask(idLong);
-                            if (details != null) {
-                                db.updateTask(idLong, details.courseId, details.title, details.dueDate,
-                                        details.difficulty, details.priority, details.type, newNotes);
-                                if (isAdded() && getActivity() != null) {
-                                    getActivity().runOnUiThread(() ->
-                                            Toast.makeText(getContext(), "Notes saved", Toast.LENGTH_SHORT).show()
-                                    );
-                                }
+                            if (details != null && getActivity() != null) {
+                                EditTask editTaskFragment = EditTask.newInstance(
+                                        taskId,
+                                        details.title,
+                                        details.courseName,
+                                        details.dueDate.toString(),
+                                        details.difficulty,
+                                        details.priority
+                                );
+                                getActivity().runOnUiThread(() -> {
+                                    getActivity().getSupportFragmentManager()
+                                            .beginTransaction()
+                                            .replace(R.id.frameLayout, editTaskFragment)
+                                            .addToBackStack(null)
+                                            .commitAllowingStateLoss();
+                                });
                             }
-                        } catch (Exception e) {
-                            e.printStackTrace();
+                        } catch (Exception ignored) {
                         }
                     });
                 }
@@ -205,7 +193,7 @@ public class Details extends Fragment {
                 if (details != null) {
                     if (taskName != null) taskName.setText(details.title + " (" + details.courseName + ")");
                     if (dueDate != null) dueDate.setText("Due: " + details.dueDate.toString());
-                    if (notesDetails != null && !isEditingNotes) notesDetails.setText(details.notes);
+                    if (notesDetails != null) notesDetails.setText(details.notes);
 
                     if (difficultyLevel != null) {
                         switch (details.difficulty) {

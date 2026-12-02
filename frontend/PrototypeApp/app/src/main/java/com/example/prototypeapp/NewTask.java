@@ -8,13 +8,16 @@ import androidx.fragment.app.Fragment;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.SeekBar;
+import android.widget.Spinner;
 
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * A simple {@link Fragment} subclass.
@@ -27,13 +30,6 @@ public class NewTask extends Fragment {
         // Required empty public constructor
     }
 
-    /**
-     * Use this factory method to create a new instance of
-     * this fragment using the provided parameters.
-     *
-     * @return A new instance of fragment NewTask.
-     */
-    // TODO: Rename and change types and number of parameters
     public static NewTask newInstance() {
         NewTask fragment = new NewTask();
         return fragment;
@@ -52,7 +48,6 @@ public class NewTask extends Fragment {
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
-        // Inflate the layout for this fragment
         return inflater.inflate(R.layout.fragment_new_task, container, false);
     }
 
@@ -60,7 +55,7 @@ public class NewTask extends Fragment {
     public void onStart() {
         super.onStart();
         View view = getView();
-        if (view == null) return;
+        if (view == null || getContext() == null) return;
 
         FloatingActionButton closeBtn = view.findViewById(R.id.floatingActionButton3);
         if (closeBtn != null) {
@@ -72,19 +67,39 @@ public class NewTask extends Fragment {
         }
 
         EditText nameText = view.findViewById(R.id.nameText);
-        EditText courseText = view.findViewById(R.id.courseText);
+        Spinner courseSpinner = view.findViewById(R.id.courseSpinner);
         EditText dueText = view.findViewById(R.id.dueText);
 
         SeekBar difficultyBar = view.findViewById(R.id.difficultyBar);
         SeekBar priorityBar = view.findViewById(R.id.priorityBar);
 
+        Context context = getContext();
+
+        PlannerDatabase.worker.execute(() -> {
+            PlannerDatabase db = PlannerDatabase.get(context);
+            List<PlannerDatabase.Course> coursesList = db.courses();
+
+            if (getActivity() != null) {
+                getActivity().runOnUiThread(() -> {
+                    if (courseSpinner != null) {
+                        ArrayAdapter<PlannerDatabase.Course> adapter = new ArrayAdapter<>(
+                                requireContext(),
+                                android.R.layout.simple_spinner_item,
+                                coursesList
+                        );
+                        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                        courseSpinner.setAdapter(adapter);
+                    }
+                });
+            }
+        });
+
         Button saveButton = view.findViewById(R.id.saveButton);
         if (saveButton != null) {
             saveButton.setOnClickListener(v -> {
-                if (nameText == null || courseText == null || dueText == null) return;
+                if (nameText == null || courseSpinner == null || dueText == null) return;
 
                 String nameStr = nameText.getText().toString().trim();
-                String courseStr = courseText.getText().toString().trim();
                 String dueStr = dueText.getText().toString().trim();
 
                 if (nameStr.isEmpty()) {
@@ -92,11 +107,13 @@ public class NewTask extends Fragment {
                     nameText.requestFocus();
                     return;
                 }
-                if (courseStr.isEmpty()) {
-                    courseText.setError("Course cannot be empty");
-                    courseText.requestFocus();
+
+                PlannerDatabase.Course selectedCourse = (PlannerDatabase.Course) courseSpinner.getSelectedItem();
+                if (selectedCourse == null) {
                     return;
                 }
+                long courseId = selectedCourse.id;
+
                 if (dueStr.isEmpty()) {
                     dueText.setError("Due date cannot be empty");
                     dueText.requestFocus();
@@ -115,32 +132,10 @@ public class NewTask extends Fragment {
                 int difficulty = difficultyBar.getProgress();
                 int priority = priorityBar.getProgress();
 
-                Context context = getContext();
-                if (context == null) return;
-
                 PlannerDatabase.worker.execute(() -> {
                     try {
                         PlannerDatabase db = PlannerDatabase.get(context);
-                        long courseId = -1;
-                        for (PlannerDatabase.Course c : db.courses()) {
-                            if (c.name.equalsIgnoreCase(courseStr)) {
-                                courseId = c.id;
-                                break;
-                            }
-                        }
-                        if (courseId == -1) {
-                            db.saveCourse(0, courseStr, 1);
-                            for (PlannerDatabase.Course c : db.courses()) {
-                                if (c.name.equalsIgnoreCase(courseStr)) {
-                                    courseId = c.id;
-                                    break;
-                                }
-                            }
-                        }
-
-                        if (courseId != -1) {
-                            db.addTask(courseId, nameStr, dueDate, difficulty, priority);
-                        }
+                        db.addTask(courseId, nameStr, dueDate, difficulty, priority);
 
                         if (isAdded() && getActivity() != null) {
                             getActivity().runOnUiThread(() -> {

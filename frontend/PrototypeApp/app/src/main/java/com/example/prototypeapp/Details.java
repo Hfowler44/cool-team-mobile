@@ -9,6 +9,7 @@ import androidx.fragment.app.Fragment;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -21,13 +22,9 @@ public class Details extends Fragment {
     private static final String ARG_TASK_TITLE = "arg_task_title";
     private static final String ARG_TASK_DUE = "arg_task_due";
     private static final String ARG_TASK_PRIORITY = "arg_task_priority";
-    private static final String ARG_TASK_DIFFICULTY = "arg_task_difficulty";
-
     private String taskId;
     private String taskTitle;
     private String taskDue;
-    private int taskPriority;
-    private int taskDifficulty;
 
     public Details() {
         // Required empty public constructor
@@ -53,7 +50,6 @@ public class Details extends Fragment {
             taskId = getArguments().getString(ARG_TASK_ID);
             taskTitle = getArguments().getString(ARG_TASK_TITLE);
             taskDue = getArguments().getString(ARG_TASK_DUE);
-            taskPriority = getArguments().getInt(ARG_TASK_PRIORITY);
         }
     }
 
@@ -89,6 +85,39 @@ public class Details extends Fragment {
         ImageView priorityLevel = view.findViewById(R.id.priorityLevel);
         TextView reminderDetails = view.findViewById(R.id.reminderDetails);
         EditText notesDetails = view.findViewById(R.id.notesDetails);
+
+        Button editButton = view.findViewById(R.id.EditButton);
+        if (editButton != null) {
+            editButton.setOnClickListener(v -> {
+                if (taskId != null && getContext() != null && getActivity() != null) {
+                    PlannerDatabase.worker.execute(() -> {
+                        try {
+                            long idLong = Long.parseLong(taskId);
+                            PlannerDatabase db = PlannerDatabase.get(getContext());
+                            PlannerDatabase.TaskDetails details = db.getTask(idLong);
+                            if (details != null && getActivity() != null) {
+                                EditTask editTaskFragment = EditTask.newInstance(
+                                        taskId,
+                                        details.title,
+                                        details.courseName,
+                                        details.dueDate.toString(),
+                                        details.difficulty,
+                                        details.priority
+                                );
+                                getActivity().runOnUiThread(() -> {
+                                    getActivity().getSupportFragmentManager()
+                                            .beginTransaction()
+                                            .replace(R.id.frameLayout, editTaskFragment)
+                                            .addToBackStack(null)
+                                            .commitAllowingStateLoss();
+                                });
+                            }
+                        } catch (Exception ignored) {
+                        }
+                    });
+                }
+            });
+        }
 
         if (taskId != null) {
             try {

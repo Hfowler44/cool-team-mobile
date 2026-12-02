@@ -99,6 +99,7 @@ public class EditTask extends Fragment {
         EditText dueText = view.findViewById(R.id.dueText);
         SeekBar difficultyBar = view.findViewById(R.id.difficultyBar);
         SeekBar priorityBar = view.findViewById(R.id.priorityBar);
+        EditText notesText = view.findViewById(R.id.notesText);
 
         if (title != null && nameText != null) nameText.setText(title);
         if (due != null && dueText != null) dueText.setText(due);
@@ -110,6 +111,7 @@ public class EditTask extends Fragment {
         PlannerDatabase.worker.execute(() -> {
             PlannerDatabase db = PlannerDatabase.get(context);
             List<PlannerDatabase.Course> coursesList = db.courses();
+            PlannerDatabase.TaskDetails details = taskId != null ? db.getTask(Long.parseLong(taskId)) : null;
 
             if (getActivity() != null) {
                 getActivity().runOnUiThread(() -> {
@@ -121,6 +123,15 @@ public class EditTask extends Fragment {
                         );
                         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
                         courseSpinner.setAdapter(adapter);
+
+                        if (details != null) {
+                            if (course == null) course = details.courseName;
+                            if (title == null) title = details.title;
+                            if (due == null) due = details.dueDate.toString();
+                            if (notesText != null && details.notes != null) {
+                                notesText.setText(details.notes);
+                            }
+                        }
 
                         if (course != null) {
                             for (int i = 0; i < coursesList.size(); i++) {
@@ -172,6 +183,7 @@ public class EditTask extends Fragment {
 
                 int diffVal = difficultyBar.getProgress();
                 int priVal = priorityBar.getProgress();
+                String notesStr = notesText != null ? notesText.getText().toString() : "";
 
                 PlannerDatabase.worker.execute(() -> {
                     try {
@@ -180,9 +192,8 @@ public class EditTask extends Fragment {
                             long idLong = Long.parseLong(taskId);
                             PlannerDatabase.TaskDetails details = db.getTask(idLong);
                             PlannerDatabase.TaskType type = details != null ? details.type : PlannerDatabase.TaskType.GENERAL;
-                            String notes = details != null ? details.notes : "";
 
-                            db.updateTask(idLong, courseId, nameStr, dueDate, diffVal, priVal, type, notes);
+                            db.updateTask(idLong, courseId, nameStr, dueDate, diffVal, priVal, type, notesStr);
                         }
 
                         if (isAdded() && getActivity() != null) {

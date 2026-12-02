@@ -170,6 +170,7 @@
         android:minLines="5"
         android:overScrollMode="always"
         android:scrollbars="vertical"
+        android:textColor="#000000"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/notesTitle" />

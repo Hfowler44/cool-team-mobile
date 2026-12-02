@@ -13,7 +13,10 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 
 public class Details extends Fragment {
@@ -22,9 +25,11 @@ public class Details extends Fragment {
     private static final String ARG_TASK_TITLE = "arg_task_title";
     private static final String ARG_TASK_DUE = "arg_task_due";
     private static final String ARG_TASK_PRIORITY = "arg_task_priority";
+
     private String taskId;
     private String taskTitle;
     private String taskDue;
+    private boolean isEditingNotes = false;
 
     public Details() {
         // Required empty public constructor
@@ -71,12 +76,117 @@ public class Details extends Fragment {
                 }
             });
         }
+        // Find the edit button and notes details
+        Button editButton = view.findViewById(R.id.EditButton);
+        EditText notesDetails = view.findViewById(R.id.notesDetails);
+        Button addReminderButton = view.findViewById(R.id.addReminderButton);
+
+        // Enable/disable notes editing based on the edit button click
+        if (notesDetails != null) {
+            notesDetails.setEnabled(false);
+        }
+
+        // Handle the edit button click
+        if (editButton != null && notesDetails != null) {
+            editButton.setOnClickListener(v -> {
+                if (taskId == null) {
+                    Toast.makeText(getContext(), "Task not loaded from database", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                // Toggle between editing and saving notes
+                if (!isEditingNotes) {
+                    isEditingNotes = true;
+                    notesDetails.setEnabled(true);
+                    notesDetails.requestFocus();
+                    editButton.setText("Save");
+                } else {
+                    isEditingNotes = false;
+                    notesDetails.setEnabled(false);
+                    editButton.setText("Edit");
+
+                    String newNotes = notesDetails.getText().toString();
+                    // Save the new notes to the database
+                    PlannerDatabase.worker.execute(() -> {
+                        try {
+                            long idLong = Long.parseLong(taskId);
+                            PlannerDatabase db = PlannerDatabase.get(getContext());
+                            PlannerDatabase.TaskDetails details = db.getTask(idLong);
+                            if (details != null) {
+                                db.updateTask(idLong, details.courseId, details.title, details.dueDate,
+                                        details.difficulty, details.priority, details.type, newNotes);
+                                if (isAdded() && getActivity() != null) {
+                                    getActivity().runOnUiThread(() ->
+                                            Toast.makeText(getContext(), "Notes saved", Toast.LENGTH_SHORT).show()
+                                    );
+                                }
+                            }
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                    });
+                }
+            });
+        }
+
+        if (addReminderButton != null) {
+            addReminderButton.setOnClickListener(v -> {
+                if (taskId == null || getContext() == null) {
+                    Toast.makeText(getContext(), "Task not loaded", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                if (getActivity() != null && !NotificationHelper.checkReminderPermissions(getActivity())) {
+                    Toast.makeText(getContext(), "Please grant reminder & notification permissions", Toast.LENGTH_LONG).show();
+                    return;
+                }
+
+                PlannerDatabase.worker.execute(() -> {
+                    try {
+                        long idLong = Long.parseLong(taskId);
+                        PlannerDatabase db = PlannerDatabase.get(getContext());
+                        PlannerDatabase.TaskDetails details = db.getTask(idLong);
+                        String title = details != null ? details.title : "Task Reminder";
+
+                        // Schedule a reminder 1 hour from now for testing / practical use
+                        Instant reminderTime = Instant.now().plus(Duration.ofHours(1));
+
+                        NotificationHelper.scheduleTaskReminder(getContext(), idLong, title, reminderTime);
+
+                        if (isAdded() && getActivity() != null) {
+                            getActivity().runOnUiThread(() -> {
+                                Toast.makeText(getContext(), "Reminder added for 1 hour from now", Toast.LENGTH_SHORT).show();
+                                loadTaskDetails(view);
+                            });
+                        }
+                    } catch (SecurityException se) {
+                        if (isAdded() && getActivity() != null) {
+                            getActivity().runOnUiThread(() ->
+                                    Toast.makeText(getContext(), "Exact alarm permission required: " + se.getMessage(), Toast.LENGTH_LONG).show()
+                            );
+                        }
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                        if (isAdded() && getActivity() != null) {
+                            getActivity().runOnUiThread(() ->
+                                    Toast.makeText(getContext(), "Failed to add reminder: " + e.getMessage(), Toast.LENGTH_SHORT).show()
+                            );
+                        }
+                    }
+                });
+            });
+        }
     }
 
     @Override
     public void onStart() {
         super.onStart();
         View view = getView();
+        if (view != null) {
+            loadTaskDetails(view);
+        }
+    }
+
+    private void loadTaskDetails(View view) {
         if (view == null || getContext() == null) return;
 
         TextView taskName = view.findViewById(R.id.taskName);
@@ -85,39 +195,6 @@ public class Details extends Fragment {
         ImageView priorityLevel = view.findViewById(R.id.priorityLevel);
         TextView reminderDetails = view.findViewById(R.id.reminderDetails);
         EditText notesDetails = view.findViewById(R.id.notesDetails);
-
-        Button editButton = view.findViewById(R.id.EditButton);
-        if (editButton != null) {
-            editButton.setOnClickListener(v -> {
-                if (taskId != null && getContext() != null && getActivity() != null) {
-                    PlannerDatabase.worker.execute(() -> {
-                        try {
-                            long idLong = Long.parseLong(taskId);
-                            PlannerDatabase db = PlannerDatabase.get(getContext());
-                            PlannerDatabase.TaskDetails details = db.getTask(idLong);
-                            if (details != null && getActivity() != null) {
-                                EditTask editTaskFragment = EditTask.newInstance(
-                                        taskId,
-                                        details.title,
-                                        details.courseName,
-                                        details.dueDate.toString(),
-                                        details.difficulty,
-                                        details.priority
-                                );
-                                getActivity().runOnUiThread(() -> {
-                                    getActivity().getSupportFragmentManager()
-                                            .beginTransaction()
-                                            .replace(R.id.frameLayout, editTaskFragment)
-                                            .addToBackStack(null)
-                                            .commitAllowingStateLoss();
-                                });
-                            }
-                        } catch (Exception ignored) {
-                        }
-                    });
-                }
-            });
-        }
 
         if (taskId != null) {
             try {
@@ -128,7 +205,7 @@ public class Details extends Fragment {
                 if (details != null) {
                     if (taskName != null) taskName.setText(details.title + " (" + details.courseName + ")");
                     if (dueDate != null) dueDate.setText("Due: " + details.dueDate.toString());
-                    if (notesDetails != null) notesDetails.setText(details.notes);
+                    if (notesDetails != null && !isEditingNotes) notesDetails.setText(details.notes);
 
                     if (difficultyLevel != null) {
                         switch (details.difficulty) {
